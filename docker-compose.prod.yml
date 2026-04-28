@@ -1,0 +1,67 @@
+# Production stack — run on a VPS with docker compose -f docker-compose.prod.yml up -d
+# Required env vars (set in .env.prod on the host or via environment secrets):
+#   IMAGE_TAG, DATABASE_URL, JWT_PRIVATE_KEY, JWT_PUBLIC_KEY,
+#   S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY, AWS_REGION,
+#   GITHUB_REPO (e.g. ghcr.io/your-org/your-repo)
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aicontent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: aicontent
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aicontent"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    image: ${GITHUB_REPO}/backend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://aicontent:${POSTGRES_PASSWORD}@postgres:5432/aicontent?schema=public
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?}
+      JWT_ISSUER: ${JWT_ISSUER:-ai-content-platform}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-ai-content-platform}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_BUCKET: ${S3_BUCKET:?}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      BEDROCK_MOCK: ${BEDROCK_MOCK:-true}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:?}
+    ports:
+      - "3000:3000"
+
+  frontend:
+    image: ${GITHUB_REPO}/frontend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "80:80"
+
+  mcp-server:
+    image: ${GITHUB_REPO}/mcp-server:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      MCP_TRANSPORT: http
+      MCP_HTTP_PORT: 4000
+      API_BASE_URL: ${PUBLIC_BASE_URL:?}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:?}
+    ports:
+      - "4000:4000"
+
+volumes:
+  pg-data:

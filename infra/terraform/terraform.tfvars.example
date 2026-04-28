@@ -1,0 +1,20 @@
+# Copy to terraform.tfvars and fill in values before running deploy.sh
+# deploy.sh reads JWT keys from .dev/keys/ automatically and passes them as TF vars.
+
+aws_region        = "us-east-1"
+environment       = "prod"
+db_instance_class = "db.t4g.micro"
+
+# Set via env var instead (kept out of version control):
+# export TF_VAR_db_password="choose-a-strong-password"
+
+# Set by deploy.sh automatically from .dev/keys/:
+# jwt_private_key = "..."
+# jwt_public_key  = "..."
+
+# Set by deploy.sh after ECR repos are created:
+# backend_image  = "346299179881.dkr.ecr.us-east-1.amazonaws.com/ai-content-prod-backend:abc1234"
+# frontend_image = "346299179881.dkr.ecr.us-east-1.amazonaws.com/ai-content-prod-frontend:abc1234"
+# mcp_image      = "346299179881.dkr.ecr.us-east-1.amazonaws.com/ai-content-prod-mcp-server:abc1234"
+
+bedrock_mock = "false"

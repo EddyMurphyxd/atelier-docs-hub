@@ -1,0 +1,208 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+  binaryTargets   = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector, pg_trgm]
+}
+
+enum Role {
+  ADMIN
+  CREATOR
+  REVIEWER
+}
+
+enum GranteeType {
+  USER
+  TEAM
+}
+
+enum ContentKind {
+  IMAGE
+  DOCUMENT
+  CODE
+  TEXT
+  MARKDOWN
+}
+
+enum Visibility {
+  PRIVATE
+  TEAM
+}
+
+model User {
+  id           String       @id @default(uuid())
+  email        String       @unique
+  passwordHash String
+  displayName  String
+  role         Role         @default(REVIEWER)
+  active       Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  memberships  TeamMember[]
+  contents     Content[]
+  sessions     Session[]
+  apiKeys      ApiKey[]
+  comments     Comment[]
+}
+
+model ApiKey {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label      String
+  hash       String
+  prefix     String
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+
+  @@index([userId])
+  @@index([prefix])
+}
+
+model Session {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jti       String    @unique
+  issuedAt  DateTime  @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+  userAgent String?
+  ip        String?
+
+  @@index([userId, expiresAt])
+}
+
+model Team {
+  id          String       @id @default(uuid())
+  name        String       @unique
+  description String?
+  createdAt   DateTime     @default(now())
+  members     TeamMember[]
+}
+
+model TeamMember {
+  id     String @id @default(uuid())
+  userId String
+  teamId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, teamId])
+}
+
+model Content {
+  id               String      @id @default(uuid())
+  title            String
+  description      String?
+  tags             String[]
+  kind             ContentKind
+  s3Key            String
+  mimeType         String
+  sizeBytes        Int
+  checksum         String
+  embeddingPending Boolean     @default(false)
+  visibility       Visibility  @default(TEAM)
+  ownerId          String
+  owner            User        @relation(fields: [ownerId], references: [id])
+  publishedAt      DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  @@index([kind])
+  @@index([ownerId])
+  @@index([embeddingPending])
+}
+
+model ContentGrant {
+  id          String      @id @default(uuid())
+  contentId   String
+  granteeType GranteeType
+  granteeId   String
+  grantedBy   String
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime    @default(now())
+
+  @@unique([contentId, granteeType, granteeId])
+  @@index([contentId])
+  @@index([granteeId])
+}
+
+model ShareableLink {
+  id        String    @id @default(uuid())
+  contentId String
+  tokenHash String    @unique
+  createdBy String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([contentId])
+}
+
+enum ReactionEmoji {
+  LOVE
+  THUMBSUP
+  QUESTION
+}
+
+model Reaction {
+  id        String        @id @default(uuid())
+  contentId String
+  userId    String
+  emoji     ReactionEmoji
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@unique([contentId, userId])
+  @@index([contentId])
+}
+
+enum AnalysisStatus {
+  pending
+  processing
+  complete
+  failed
+}
+
+model ContentAnalysis {
+  id               String         @id @default(uuid())
+  contentId        String         @unique
+  status           AnalysisStatus @default(pending)
+  aiDescription    String?
+  aiTags           String[]
+  aiSuggestedTitle String?
+  attempts         Int            @default(0)
+  failureReason    String?
+  createdAt        DateTime       @default(now())
+  completedAt      DateTime?
+
+  @@index([status])
+}
+
+model Comment {
+  id            String    @id @default(uuid())
+  contentId     String
+  authorId      String
+  parentId      String?
+  body          String    @db.VarChar(2000)
+  sanitizedBody String
+  editedAt      DateTime?
+  deletedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  author  User      @relation(fields: [authorId], references: [id])
+  parent  Comment?  @relation("CommentThread", fields: [parentId], references: [id])
+  replies Comment[] @relation("CommentThread")
+
+  @@index([contentId])
+  @@index([parentId])
+}

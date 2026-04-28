@@ -1,0 +1,19 @@
+{
+  "name": "@ai-content/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run --config vitest.config.ts"
+  },
+  "dependencies": {
+    "@ai-content/db": "workspace:*",
+    "@aws-sdk/client-s3": "^3.668.0",
+    "pg": "^8.13.0",
+    "playwright": "^1.48.0"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.11.10",
+    "vitest": "^2.1.2"
+  }
+}

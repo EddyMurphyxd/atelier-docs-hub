@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(command -v pnpm)",
+      "Bash(pnpm --version)",
+      "Bash(pnpm config *)",
+      "Read(//Users/vi-kaivladyslav_fanh/**)",
+      "Bash(command -v npm)",
+      "Bash(npm --version)",
+      "Bash(command -v node)",
+      "Bash(COREPACK_ENABLE_AUTO_PIN=0 pnpm --version)",
+      "Bash(COREPACK_ENABLE_STRICT=0 pnpm --version)",
+      "Bash(PNPM_VERSION_MISMATCH=ignore pnpm --version)",
+      "Bash(pnpm install *)",
+      "Bash(pnpm test *)"
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "@ai-content/mcp-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "bin": {
+    "ai-content-platform-mcp": "src/bin.ts"
+  },
+  "scripts": {
+    "dev": "tsx --env-file=../../.env src/bin.ts",
+    "start": "node --enable-source-maps dist/bin.js",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.1"
+  }
+}
